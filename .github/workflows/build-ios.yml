@@ -75,6 +75,7 @@ jobs:
           rm -rf Payload SinesAdmin-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
+          codesign --force --deep --sign - "Payload/$(basename "$APP_PATH")"
           zip -r SinesAdmin-unsigned.ipa Payload
 
       - name: Upload IPA artifact
