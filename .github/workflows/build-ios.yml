@@ -41,6 +41,11 @@ jobs:
               text = text.replace("ProvisioningStyle = Automatic;", "ProvisioningStyle = Manual;")
               text = text.replace("CODE_SIGN_STYLE = Automatic;", "CODE_SIGN_STYLE = Manual;")
               text = re.sub(
+                  r"IPHONEOS_DEPLOYMENT_TARGET\s*=\s*[^;]+;",
+                  "IPHONEOS_DEPLOYMENT_TARGET = 12.5;",
+                  text,
+              )
+              text = re.sub(
                   r"(buildSettings = \{)",
                   r'\1\n\t\t\t\tCODE_SIGNING_ALLOWED = NO;\n\t\t\t\tCODE_SIGNING_REQUIRED = NO;\n\t\t\t\tCODE_SIGN_IDENTITY = "";',
                   text,
@@ -54,6 +59,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          IPHONEOS_DEPLOYMENT_TARGET: "12.5"
         run: |
           npx tauri ios build --ci --target aarch64 || true
 
