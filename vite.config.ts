@@ -7,7 +7,7 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(() => ({
   plugins: [react()],
   build: {
-    target: "safari12",
+    target: "safari13",
   },
   clearScreen: false,
   server: {
