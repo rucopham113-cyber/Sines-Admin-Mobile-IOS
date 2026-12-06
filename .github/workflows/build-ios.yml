@@ -27,39 +27,32 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build frontend
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-        run: npm run build
-
       - name: Initialize Tauri iOS project
         run: npx tauri ios init --ci
 
-      - name: Build unsigned iOS app
+      - name: Disable Xcode signing for unsigned build
         run: |
-          XCODEPROJ=$(find src-tauri/gen/apple -maxdepth 2 -name "*.xcodeproj" | head -n 1)
-          SCHEME=$(xcodebuild -list -project "$XCODEPROJ" | awk '/Schemes:/{flag=1; next} flag && NF {print $1; exit}')
-          echo "Using project=$XCODEPROJ scheme=$SCHEME"
-          xcodebuild \
-            -project "$XCODEPROJ" \
-            -scheme "$SCHEME" \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build-ios \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+          find src-tauri/gen/apple -name "*.xcconfig" -print0 | while IFS= read -r -d '' f; do
+            printf '\nCODE_SIGNING_ALLOWED = NO\nCODE_SIGNING_REQUIRED = NO\nCODE_SIGN_IDENTITY =\n' >> "$f"
+          done
+          sed -i '' 's/CODE_SIGN_STYLE = Automatic;/CODE_SIGN_STYLE = Manual;/g' src-tauri/gen/apple/*/project.pbxproj
+
+      - name: Build unsigned iOS app via Tauri CLI
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          npx tauri ios build --ci --target aarch64 || true
 
       - name: Package IPA
         run: |
-          APP_PATH=$(find build-ios/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" | head -n 1)
+          APP_PATH=$(find src-tauri/gen/apple -type d -name "*.app" | head -n 1)
           if [ -z "$APP_PATH" ]; then
-            echo "Error: .app bundle not found"
+            echo "Error: .app bundle not found under src-tauri/gen/apple"
+            find src-tauri/gen/apple -maxdepth 5
             exit 1
           fi
+          echo "Found app bundle: $APP_PATH"
           rm -rf Payload SinesAdmin-unsigned.ipa
           mkdir -p Payload
           cp -R "$APP_PATH" Payload/
