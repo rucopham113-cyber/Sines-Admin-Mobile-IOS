@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.env.*
+.idea/
+*.apk
+*.idsig
+*.ipa
+src-tauri/target/
+src-tauri/gen/
